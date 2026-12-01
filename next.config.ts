@@ -173,6 +173,7 @@ const nextConfig: NextConfig = {
   experimental: {
     webpackMemoryOptimizations: true,
     useTypeScriptCli: true,
+    agentUpgrade: "security",
   },
   typescript: {
     ignoreBuildErrors: true

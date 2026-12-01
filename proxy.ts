@@ -1,34 +1,58 @@
-import {
-  NextResponse,
-  type NextRequest,
-} from 'next/server'
-import { logger } from '@/lib/axiom/server'
+import { NextResponse, type NextRequest } from "next/server";
+import { logger } from "@/lib/axiom/server";
 import {
   NEXT_PUBLIC_POSTHOG_KEY,
   NEXT_PUBLIC_REALTIME_URL,
   NEXT_PUBLIC_SENTRY_DSN,
   NODE_ENV,
-} from '@/lib/env/env'
-import { POSTHOG_PROXY_PATH } from '@/lib/posthog/constants'
-import { transformMiddlewareRequest } from '@axiomhq/nextjs'
-import { readCookieConsent } from './src/lib/auth-cookie';
+} from "@/lib/env/env";
+import { POSTHOG_PROXY_PATH } from "@/lib/posthog/constants";
+import { transformMiddlewareRequest } from "@axiomhq/nextjs";
+import { readCookieConsent } from "./src/lib/auth-cookie";
 
 const PUBLIC_ROUTES = [
-  '/', '/sign-in', '/sign-up', '/forget-password',
-  '/reset-password', '/api/auth', '/api/status',
-  '/api/payment/webhook', '/docs', '/legals',
-  '/status', '/pricing', '/talk-to-sales',
-  '/marketplace', '/invite', '/api/talk-to-sales',
-  '/careers', '/api/careers', '/api/health', '/blog',
-  '/robots.txt', '/sitemap.xml', '/opengraph-image',
-  '/twitter-image', '/icon', '/apple-icon', '/manifest.webmanifest',
-  '/llms.txt', '/work-trials', '/security', '/about', '/manifesto', '/switch',
-  '/contact', '/customers', '/changelog',
+  "/",
+  "/sign-in",
+  "/sign-up",
+  "/forget-password",
+  "/reset-password",
+  "/api/auth",
+  "/api/status",
+  "/api/payment/webhook",
+  "/docs",
+  "/legals",
+  "/status",
+  "/pricing",
+  "/talk-to-sales",
+  "/marketplace",
+  "/invite",
+  "/api/talk-to-sales",
+  "/careers",
+  "/api/careers",
+  "/api/health",
+  "/blog",
+  "/robots.txt",
+  "/sitemap.xml",
+  "/opengraph-image",
+  "/twitter-image",
+  "/icon",
+  "/apple-icon",
+  "/manifest.webmanifest",
+  "/llms.txt",
+  "/work-trials",
+  "/security",
+  "/about",
+  "/manifesto",
+  "/switch",
+  "/contact",
+  "/customers",
+  "/changelog",
+  "/avatars",
   // PostHog's reverse proxy (next.config.ts rewrites it straight to PostHog).
   // Analytics is collected on the marketing site too, where nobody has a
   // session, so the auth gate would answer every beacon with a redirect.
   ...(NEXT_PUBLIC_POSTHOG_KEY ? [POSTHOG_PROXY_PATH] : []),
-]
+];
 
 // Sentry's ingest host is derived from the DSN instead of being hard-coded:
 // the subdomain carries the org id and the region (`o123.ingest.de.sentry.io`),
@@ -38,11 +62,11 @@ const PUBLIC_ROUTES = [
 // routes every error payload through the single VPS — one CSP origin is the
 // smaller surface.
 function sentryConnectSrc(): string {
-  if (!NEXT_PUBLIC_SENTRY_DSN) return ''
+  if (!NEXT_PUBLIC_SENTRY_DSN) return "";
   try {
-    return ` ${new URL(NEXT_PUBLIC_SENTRY_DSN).origin}`
+    return ` ${new URL(NEXT_PUBLIC_SENTRY_DSN).origin}`;
   } catch {
-    return ''
+    return "";
   }
 }
 
@@ -75,12 +99,12 @@ function sentryConnectSrc(): string {
 function buildCspHeader(): string {
   return `
     default-src 'self';
-    script-src 'self' 'unsafe-inline'${NODE_ENV === 'development' ? " 'unsafe-eval'" : ''};
+    script-src 'self' 'unsafe-inline'${NODE_ENV === "development" ? " 'unsafe-eval'" : ""};
     style-src 'self' 'unsafe-inline';
-    img-src 'self' blob: data: https:${NODE_ENV === 'development' ? ' http://localhost:9000' : ''};
-    media-src 'self' blob: https:${NODE_ENV === 'development' ? ' http://localhost:9000' : ''};
+    img-src 'self' blob: data: https:${NODE_ENV === "development" ? " http://localhost:9000" : ""};
+    media-src 'self' blob: https:${NODE_ENV === "development" ? " http://localhost:9000" : ""};
     font-src 'self';
-    connect-src 'self' blob: data: https://*.axiom.co https://cdn.jsdelivr.net ${NEXT_PUBLIC_REALTIME_URL}${sentryConnectSrc()}${NODE_ENV === 'development' ? ' ws://localhost:4444' : ''};
+    connect-src 'self' blob: data: https://*.axiom.co https://cdn.jsdelivr.net ${NEXT_PUBLIC_REALTIME_URL}${sentryConnectSrc()}${NODE_ENV === "development" ? " ws://localhost:4444" : ""};
     frame-src https://www.figma.com https://www.loom.com https://www.youtube.com https://docs.google.com;
     frame-ancestors 'none';
     form-action 'self';
@@ -88,64 +112,62 @@ function buildCspHeader(): string {
     object-src 'none';
     upgrade-insecure-requests;
   `
-    .replace(/\s{2,}/g, ' ')
-    .trim()
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 function withSecurityHeaders(response: NextResponse): NextResponse {
-  response.headers.set('Content-Security-Policy', buildCspHeader())
-  response.headers.set(
-    'Strict-Transport-Security',
-    'max-age=63072000; includeSubDomains; preload',
-  )
-  return response
+  response.headers.set("Content-Security-Policy", buildCspHeader());
+  response.headers.set("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
+  return response;
 }
 
 export async function proxy(request: NextRequest) {
   // No flush here: one per request queued behind the previous ones (see
   // lib/axiom/server.ts). The batch client sends this within a second.
-  logger.info(...transformMiddlewareRequest(request))
+  logger.info(...transformMiddlewareRequest(request));
 
-  const { pathname } = request.nextUrl
+  const { pathname } = request.nextUrl;
 
   if (
-    NODE_ENV === 'development' &&
-    (pathname === '/reference' || pathname === '/openapi.json' || pathname === '/contact' || pathname === '/testes')
+    NODE_ENV === "development" &&
+    (pathname === "/reference" ||
+      pathname === "/openapi.json" ||
+      pathname === "/contact" ||
+      pathname === "/testes")
   ) {
-    return NextResponse.next()
+    return NextResponse.next();
   }
 
   const isPublic = PUBLIC_ROUTES.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`),
-  )
+  );
 
   const sessionToken =
-    request.cookies.get('better-auth.session_token')?.value ||
-    request.cookies.get('__Secure-better-auth.session_token')?.value
+    request.cookies.get("better-auth.session_token")?.value ||
+    request.cookies.get("__Secure-better-auth.session_token")?.value;
 
   // The root is a static marketing page; a signed-in visitor belongs in their
   // workspace, which /home resolves (and which clears a stale cookie).
-  if (pathname === '/' && sessionToken) {
-    return NextResponse.redirect(new URL('/home', request.url))
+  if (pathname === "/" && sessionToken) {
+    return NextResponse.redirect(new URL("/home", request.url));
   }
 
   if (isPublic) {
-    return withSecurityHeaders(NextResponse.next())
+    return withSecurityHeaders(NextResponse.next());
   }
 
   if (!sessionToken) {
     // API routes should return 401, not redirect to the sign-in page.
-    if (pathname.startsWith('/api/')) {
+    if (pathname.startsWith("/api/")) {
       return NextResponse.json(
-        { success: false, statusCode: 401, error: { code: 'UNAUTHORIZED' } },
+        { success: false, statusCode: 401, error: { code: "UNAUTHORIZED" } },
         { status: 401 },
-      )
+      );
     }
     // Preserves the destination (path + query) to return to after login.
-    const redirectTo = encodeURIComponent(pathname + request.nextUrl.search)
-    return NextResponse.redirect(
-      new URL(`/sign-in?redirect=${redirectTo}`, request.url),
-    )
+    const redirectTo = encodeURIComponent(pathname + request.nextUrl.search);
+    return NextResponse.redirect(new URL(`/sign-in?redirect=${redirectTo}`, request.url));
   }
 
   // Optimistic consent gate (STR-61), form the signed cookie cache: sends a
@@ -154,20 +176,18 @@ export async function proxy(request: NextRequest) {
   // and the API routes enforce consent themselves. The definitive check is
   // the DAL's requireConsentedUser / requireMembership.
   if (
-    request.method === 'GET' &&
-    !pathname.startsWith('/api/') &&
-    !pathname.startsWith('/onboarding') &&
-    !request.headers.has('next-action')
+    request.method === "GET" &&
+    !pathname.startsWith("/api/") &&
+    !pathname.startsWith("/onboarding") &&
+    !request.headers.has("next-action")
   ) {
-    const isSecure = request.cookies.has('__Secure-better-auth.session_token')
-    if ((await readCookieConsent(request, isSecure)) === 'missing') {
-      return NextResponse.redirect(
-        new URL('/onboarding/consent-setup', request.url)
-      )
+    const isSecure = request.cookies.has("__Secure-better-auth.session_token");
+    if ((await readCookieConsent(request, isSecure)) === "missing") {
+      return NextResponse.redirect(new URL("/onboarding/consent-setup", request.url));
     }
   }
 
-  return withSecurityHeaders(NextResponse.next())
+  return withSecurityHeaders(NextResponse.next());
 }
 
 // Static files never need the session check, the CSP or an Axiom log line.
@@ -175,5 +195,7 @@ export async function proxy(request: NextRequest) {
 // (234 files under /static/excalidraw) went through the auth gate on every
 // request, and an anonymous one was redirected to /sign-in.
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|woff2?|ttf|otf)$).*)'],
-}
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|woff2?|ttf|otf)$).*)",
+  ],
+};
