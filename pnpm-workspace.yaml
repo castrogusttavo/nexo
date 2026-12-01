@@ -1,17 +1,34 @@
 packages:
   - '.'
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
+  argon2: true
+  esbuild: true
+  msw: true
+  sharp: true
+  unrs-resolver: true
+  # New under pnpm 12, not approved before:
+  # downloads the sentry-cli binary; next.config.ts uses withSentryConfig (source map upload)
+  '@sentry/cli': true
+  # postinstall only prints a funding banner
+  core-js: false
+  # optional native addon, msgpackr falls back to pure JS (BullMQ)
+  msgpackr-extract: false
+  # postinstall only prints a banner
+  dotenv: false
+  # pulled in by shadcn (devDependency), no build needed
+  skills: false
 blockExoticSubdeps: true
 
 minimumReleaseAge: 10080
 
-onlyBuiltDependencies:
-  - '@prisma/engines'
-  - argon2
-  - esbuild
-  - msw
-  - prisma
-  - sharp
-  - unrs-resolver
+# open-bot-avatar 0.5.2 (published 2026-11-26) keeps the six bot states (idle,
+# thinking, working, waiting, blocked, done) introduced in 0.5.1. Zero
+# dependencies, MIT. Excepted by explicit approval; drop this entry after
+# 2026-12-03, once the release is older than the 7 days above.
+minimumReleaseAgeExclude:
+  - open-bot-avatar
 
 overrides:
   # platejs 53.5 pulls in slate 0.146, which crashes the wiki editor as soon as
@@ -123,3 +140,4 @@ trustPolicyExclude:
   # excalidraw 0.18.1, so its exception was dropped.)
   - 'cytoscape@3.34.1'
   - 'langium@3.3.1'
+  - 'open-bot-avatar@0.5.2'
